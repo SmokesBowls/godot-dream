@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://core/akashic.gd" id="1_shell"]
 [ext_resource type="Script" path="res://core/systems/tactical_world/tactical_camera.gd" id="2_camera"]
@@ -14,6 +14,7 @@
 [ext_resource type="Texture2D" path="res://core/assets/proof_sprites/player/stand.png" id="12_idle"]
 [ext_resource type="Texture2D" path="res://core/assets/proof_sprites/player/run.png" id="13_run"]
 [ext_resource type="Texture2D" path="res://core/assets/proof_sprites/player/jump.png" id="14_jump"]
+[ext_resource type="Script" path="res://core/systems/codex/codex_binding.gd" id="15_codex"]
 
 [sub_resource type="Environment" id="Environment_world"]
 background_mode = 1
@@ -40,6 +41,9 @@ shadow_enabled = true
 
 [node name="Player" type="CharacterBody3D" parent="."]
 script = ExtResource("3_actor")
+
+[node name="CodexBinding" type="Node" parent="Player"]
+script = ExtResource("15_codex")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
 position = Vector3(0, 0.8, 0)
