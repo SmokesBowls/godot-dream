@@ -15,6 +15,17 @@
 #                     only when EVERY assigned role resolves to a compatible texture;
 #                     otherwise the scene's existing working textures stay untouched.
 #
+# Optional profile channels (fields named after what this project's working character
+# consumes). Each channel is all-or-nothing over the fields the record declares;
+# fields the record leaves out keep the scene's own values, so a minimal record still binds:
+#   physical          physical_collision_radius / _height -> the CapsuleShape3D
+#   movement          movement_step_distance / _move_duration / _allow_diagonal /
+#                     _max_step_height -> the GridActor
+#   actions           declared action names, checked against what the scene supports
+#   runtime_binding   runtime_scene "<pack>:<path>.tscn", checked against the scene this
+#                     binding actually lives in
+# A channel value needs basis design or world_fact (the compiler enforces evidence for world_fact).
+#
 # Inventory is deliberately NOT populated: historical possession in the Codex is a
 # world fact, not live gameplay inventory.
 #
@@ -42,10 +53,15 @@ const SPRITE_ROLES := {
 @export var record_ref := "proposed.char.geralt"
 @export var sprite_actor_path: NodePath = ^"../VisualRoot/SpriteActor"
 @export var report_to_feedback := true
+@export var collision_shape_path: NodePath = ^"../CollisionShape3D"
 
 var identity: Dictionary = {}
 var design_stats: Dictionary = {}
 var visual_assignment: Dictionary = {}
+var physical: Dictionary = {}
+var movement: Dictionary = {}
+var actions: Dictionary = {}
+var runtime_binding: Dictionary = {}
 var is_bound := false
 var last_error := ""
 
@@ -60,6 +76,10 @@ func bind() -> bool:
 	identity = {}
 	design_stats = {}
 	visual_assignment = {}
+	physical = {}
+	movement = {}
+	actions = {}
+	runtime_binding = {}
 	last_error = ""
 
 	var data = _read_export()
@@ -80,14 +100,20 @@ func bind() -> bool:
 		"document_ref": record.get("document_ref", {}),
 		"entity_id": entity_id,
 		"entity_id_status": "unresolved (minted only by EngAInOS)" if entity_id == null else "present",
+		"faction": props.get("faction"),
 	}
 	design_stats = _design_stats(props)
 	visual_assignment = _apply_visuals(props)
+	physical = _apply_physical(props)
+	movement = _apply_movement(props)
+	actions = _check_actions(props)
+	runtime_binding = _check_runtime_scene(props)
 	is_bound = true
-	_report("Codex: bound %s [%s] · entity id %s · stats %s · sprites: %s" % [
+	_report("Codex: bound %s [%s] · entity id %s · stats %s · sprites: %s · physical: %s · movement: %s · actions: %s · runtime: %s" % [
 		identity["title"], record_ref,
 		"unresolved" if entity_id == null else str(entity_id),
-		_stats_summary(), visual_assignment.get("outcome", "unchanged")])
+		_stats_summary(), visual_assignment.get("outcome", "unchanged"),
+		physical["outcome"], movement["outcome"], actions["outcome"], runtime_binding["outcome"]])
 	bound.emit(record_ref)
 	return true
 
@@ -207,6 +233,118 @@ func _resolve_texture(ref: String, basis, actor: SpriteActor, hframes_property: 
 	out["state"] = "valid"
 	out["path"] = path
 	out["texture"] = tex
+	return out
+
+
+## Collects the declared fields of one channel; returns {fields, invalid} where invalid
+## lists "<field>: <why>". `checks` maps field -> Callable(value) -> String ("" = valid).
+func _declared(props: Dictionary, checks: Dictionary) -> Dictionary:
+	var fields := {}
+	var invalid: Array[String] = []
+	for field in checks:
+		var v = props.get(field)
+		if v == null:
+			continue
+		var basis = props.get(field + "_basis")
+		var why: String = "basis must be design or world_fact" if not (basis in ["design", "world_fact"]) else checks[field].call(v)
+		if why.is_empty():
+			fields[field] = v
+		else:
+			invalid.append("%s: %s" % [field, why])
+	return {"fields": fields, "invalid": invalid}
+
+
+func _positive(v) -> String:
+	return "" if (v is float or v is int) and is_finite(float(v)) and float(v) > 0.0 else "must be a positive number"
+
+
+func _apply_physical(props: Dictionary) -> Dictionary:
+	var d := _declared(props, {"physical_collision_radius": _positive, "physical_collision_height": _positive})
+	var out := {"fields": d["fields"], "invalid": d["invalid"], "outcome": "unchanged (not declared)"}
+	if d["fields"].is_empty() and d["invalid"].is_empty():
+		return out
+	var holder := get_node_or_null(collision_shape_path) as CollisionShape3D
+	var capsule := holder.shape as CapsuleShape3D if holder != null else null
+	if capsule == null:
+		out["outcome"] = "unchanged (no CapsuleShape3D at %s)" % collision_shape_path
+		return out
+	var radius := float(d["fields"].get("physical_collision_radius", capsule.radius))
+	var height := float(d["fields"].get("physical_collision_height", capsule.height))
+	if d["invalid"].is_empty() and height < 2.0 * radius:
+		d["invalid"].append("physical_collision_height: %s is less than twice the radius %s" % [height, radius])
+	if not d["invalid"].is_empty():
+		out["outcome"] = "unchanged (invalid: %s)" % ", ".join(d["invalid"])
+		push_warning("CodexBinding: %s physical channel refused: %s" % [record_ref, out["invalid"]])
+		return out
+	capsule.radius = radius
+	capsule.height = height
+	holder.position.y = height / 2.0  # capsule base stays on the actor's ground point
+	out["outcome"] = "applied %d field(s)" % d["fields"].size()
+	return out
+
+
+func _apply_movement(props: Dictionary) -> Dictionary:
+	var d := _declared(props, {
+		"movement_step_distance": _positive,
+		"movement_move_duration": func(v): return "" if (v is float or v is int) and float(v) >= 0.02 and float(v) <= 1.0 else "must be a number from 0.02 to 1.0",
+		"movement_allow_diagonal": func(v): return "" if v is bool else "must be true or false",
+		"movement_max_step_height": func(v): return "" if (v is float or v is int) and is_finite(float(v)) and float(v) >= 0.0 else "must be a number >= 0",
+	})
+	var out := {"fields": d["fields"], "invalid": d["invalid"], "outcome": "unchanged (not declared)"}
+	if d["fields"].is_empty() and d["invalid"].is_empty():
+		return out
+	var actor := get_parent() as GridActor
+	if actor == null:
+		out["outcome"] = "unchanged (parent is not a GridActor)"
+		return out
+	if not d["invalid"].is_empty():
+		out["outcome"] = "unchanged (invalid: %s)" % ", ".join(d["invalid"])
+		push_warning("CodexBinding: %s movement channel refused: %s" % [record_ref, out["invalid"]])
+		return out
+	for field in d["fields"]:
+		actor.set(str(field).trim_prefix("movement_"), d["fields"][field])
+	out["outcome"] = "applied %d field(s)" % d["fields"].size()
+	return out
+
+
+## What this scene can actually do, by the capabilities it is built from.
+func _supported_actions() -> Dictionary:
+	var actor := get_parent()
+	return {
+		"move": actor != null and actor.has_method("request_move"),
+		"jump": actor != null and actor.has_method("request_jump_step"),
+		"carry": actor != null and actor.get_node_or_null("Inventory") is Inventory,
+	}
+
+
+func _check_actions(props: Dictionary) -> Dictionary:
+	var supported := _supported_actions()
+	var declared = props.get("actions")
+	var out := {"declared": [], "supported": supported, "unsupported": [], "outcome": "not declared"}
+	if declared == null:
+		return out
+	if not (declared is Array):
+		out["outcome"] = "invalid (actions must be a list)"
+		return out
+	for a in declared:
+		out["declared"].append(str(a))
+		if not supported.get(str(a), false):
+			out["unsupported"].append(str(a))
+	out["outcome"] = "all %d supported" % declared.size() if out["unsupported"].is_empty() \
+		else "unsupported by this scene: %s" % ", ".join(out["unsupported"])
+	return out
+
+
+func _check_runtime_scene(props: Dictionary) -> Dictionary:
+	var actual := get_parent().scene_file_path if get_parent() != null else ""
+	var ref = props.get("runtime_scene")
+	var out := {"ref": ref, "scene": actual, "outcome": "not declared"}
+	if ref == null:
+		return out
+	var prefix := ASSET_PACK + ":"
+	var declared := "res://" + str(ref).substr(prefix.length()) if str(ref).begins_with(prefix) else ""
+	out["outcome"] = "matched" if not declared.is_empty() and declared == actual \
+		else "mismatch (record names %s, this binding lives in %s)" % [str(ref), actual if not actual.is_empty() else "an unsaved scene"]
 	return out
 
 

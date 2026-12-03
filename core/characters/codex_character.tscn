@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://core/systems/tactical_world/grid_actor.gd" id="1_actor"]
+[ext_resource type="Script" path="res://core/systems/codex/codex_binding.gd" id="2_codex"]
+[ext_resource type="Script" path="res://core/systems/tactical_world/sprite_actor.gd" id="3_sprite"]
+[ext_resource type="Script" path="res://core/systems/tactical_world/ground_shadow.gd" id="4_shadow"]
+[ext_resource type="Script" path="res://core/systems/inventory/inventory.gd" id="5_inventory"]
+[ext_resource type="Texture2D" path="res://core/assets/proof_sprites/player/stand.png" id="6_idle"]
+[ext_resource type="Texture2D" path="res://core/assets/proof_sprites/player/run.png" id="7_run"]
+[ext_resource type="Texture2D" path="res://core/assets/proof_sprites/player/jump.png" id="8_jump"]
+
+[sub_resource type="CapsuleShape3D" id="CharacterShape"]
+resource_local_to_scene = true
+radius = 0.4
+height = 1.6
+
+[node name="CodexCharacter" type="CharacterBody3D"]
+script = ExtResource("1_actor")
+
+[node name="CodexBinding" type="Node" parent="."]
+script = ExtResource("2_codex")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.8, 0)
+shape = SubResource("CharacterShape")
+
+[node name="VisualRoot" type="Node3D" parent="."]
+
+[node name="SpriteActor" type="Node3D" parent="VisualRoot"]
+script = ExtResource("3_sprite")
+idle_texture = ExtResource("6_idle")
+run_texture = ExtResource("7_run")
+jump_texture = ExtResource("8_jump")
+
+[node name="GroundShadow" type="Node3D" parent="VisualRoot"]
+script = ExtResource("4_shadow")
+
+[node name="Inventory" type="Node" parent="."]
+script = ExtResource("5_inventory")
