@@ -49,7 +49,7 @@ const SPRITE_ROLES := {
 	"asset_sprite_jump": ["jump_texture", "jump_hframes"],
 }
 
-@export_global_file("*.json") var codex_export_path := "/mnt/data-drive/unified-codex-prototype/out/codex_export.json"
+@export_global_file("*.json") var codex_export_path := "/mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype/out/codex_export.json"
 @export var record_ref := "proposed.char.geralt"
 @export var sprite_actor_path: NodePath = ^"../VisualRoot/SpriteActor"
 @export var report_to_feedback := true

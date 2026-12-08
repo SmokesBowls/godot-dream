@@ -6,7 +6,7 @@
 # keeps one identity and the same capabilities in both, and still moves in both.
 #
 # Exports come from the Codex compiler; the driver
-#   /mnt/data-drive/unified-codex-prototype/integration/godot_dream/run_character_workflow.py
+#   /mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype/integration/godot_dream/run_character_workflow.py
 # compiles them from vault copies and runs:
 #   godot --headless --path . -s res://tests/codex_character/run_codex_character.gd -- \
 #     --export-profile=<json> --export-plugins=<json> --export-invalid=<json>
@@ -21,7 +21,7 @@ const CHARACTER_SCENE := "res://core/characters/codex_character.tscn"
 const SHELL_SCENE := "res://core/akashic.tscn"
 const ROOM_A := "res://core/scenes/world/room_a.tscn"
 const ROOM_B := "res://core/scenes/world/room_b.tscn"
-const REAL_EXPORT := "/mnt/data-drive/unified-codex-prototype/out/codex_export.json"
+const REAL_EXPORT := "/mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype/out/codex_export.json"
 const RECORD := "proposed.char.geralt"
 # The profile values run_character_workflow.py writes (kept equal by hand; the driver prints them).
 const PROFILE := {"radius": 0.35, "height": 1.8, "step_distance": 0.5, "move_duration": 0.25,

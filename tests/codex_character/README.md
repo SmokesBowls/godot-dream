@@ -20,7 +20,7 @@ Every channel value needs `<field>_basis` of `design` or `world_fact`.
 Full workflow: profile in plain frontmatter, plus a plugin-annotated copy → Codex compile → this runner.
 
 ```
-cd /mnt/data-drive/unified-codex-prototype
+cd /mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype
 python3 integration/godot_dream/run_character_workflow.py
 ```
 

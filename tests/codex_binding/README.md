@@ -1,7 +1,7 @@
 # Codex binding tests
 
 `core/systems/codex/codex_binding.gd` binds the existing Player to one record of the unified Codex export
-(`/mnt/data-drive/unified-codex-prototype/out/codex_export.json`, contract `codex.export.v0-prototype`).
+(`/mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype/out/codex_export.json`, contract `codex.export.v0-prototype`).
 
 It changes nothing in movement, input, camera, rooms or inventory. It keeps three things separate:
 - **identity:** `entity_id` stays unresolved, because only EngAInOS mints it;
@@ -13,7 +13,7 @@ It changes nothing in movement, input, camera, rooms or inventory. It keeps thre
 Full workflow: Obsidian-style property edit → Codex compile → JSON → this runner.
 
 ```
-cd /mnt/data-drive/unified-codex-prototype
+cd /mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype
 python3 integration/godot_dream/run_binding_workflow.py
 ```
 

@@ -6,14 +6,14 @@
 #   godot --headless --path . -s res://tests/codex_binding/run_codex_binding_red.gd -- \
 #     --export-set1=<json> --export-set2=<json> --export-unassigned=<json> \
 #     --export-invalid=<json> --export-rejected=<json>
-# The workflow driver /mnt/data-drive/unified-codex-prototype/integration/godot_dream/run_binding_workflow.py
+# The workflow driver /mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype/integration/godot_dream/run_binding_workflow.py
 # compiles those from Obsidian-style property edits and runs this file.
 # Without args, only the checks against the real export run; the rest are BLOCKED.
 
 extends SceneTree
 
 const SHELL_SCENE := "res://core/akashic.tscn"
-const REAL_EXPORT := "/mnt/data-drive/unified-codex-prototype/out/codex_export.json"
+const REAL_EXPORT := "/mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype/out/codex_export.json"
 const SET1 := ["res://core/assets/proof_sprites/player/stand.png", "res://core/assets/proof_sprites/player/run.png", "res://core/assets/proof_sprites/player/jump.png"]
 const SET2 := ["res://core/assets/proof_sprites/player/stand2.png", "res://core/assets/proof_sprites/player/run2.png", "res://core/assets/proof_sprites/player/jump2.png"]
 const SCENE_DEFAULT := SET1  # textures assigned in akashic.tscn
